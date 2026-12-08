@@ -6,6 +6,7 @@ struct SessionDetailView: View {
     @EnvironmentObject var store: SessionStore
     @EnvironmentObject var contacts: ContactStore
     @EnvironmentObject var modelStore: ModelStore
+    @EnvironmentObject var recording: RecordingSession
     let summary: SessionSummary
     @Binding var selection: SidebarSelection?
     var searchQuery: String = ""
@@ -21,6 +22,9 @@ struct SessionDetailView: View {
     @State private var deleteConfirmation = ""
     @State private var deleteScope: DeleteScope = .audioOnly
     @State private var audioSize: Int64 = 0
+    @State private var showRegenerate = false
+    @State private var regenerating = false
+    @State private var regenerateFailed = false
 
     enum DeleteScope { case audioOnly, everything }
     private var hasAudio: Bool { audioSize > 0 }
@@ -141,6 +145,33 @@ struct SessionDetailView: View {
         }
         .task(id: summary.id) { load() }
         .onDisappear { playback.unload() }
+        .alert(L("Regenerate transcript?"), isPresented: $showRegenerate) {
+            Button(L("Regenerate")) { regenerate() }
+            Button(L("Cancel"), role: .cancel) {}
+        } message: {
+            Text(L("The audio is transcribed again with %@ (language: %@). It can take several minutes. The current transcript is kept as a backup in the meeting folder (transcript.backup-…).",
+                AsrModelChoice.current.shortName,
+                AsrModelChoice.current.isStreaming ? AsrLanguage.current.title : L("detected automatically")))
+        }
+        .alert(L("Could not regenerate the transcript. The current one was not changed."), isPresented: $regenerateFailed) {
+            Button("OK", role: .cancel) {}
+        }
+        .overlay {
+            if regenerating {
+                VStack(spacing: 10) {
+                    if case .importing(let progress) = recording.status {
+                        ProgressView(value: progress)
+                            .frame(width: 220)
+                        Text(L("Regenerating transcript… %d%%", Int(progress * 100)))
+                    } else {
+                        ProgressView()
+                        Text(L("Regenerating transcript…"))
+                    }
+                }
+                .padding(24)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+            }
+        }
         .sheet(isPresented: $showDelete) {
             VStack(alignment: .leading, spacing: 14) {
                 Label(L("Delete “%@”", summary.title), systemImage: "exclamationmark.triangle.fill")
@@ -238,6 +269,9 @@ struct SessionDetailView: View {
                 }
                 Button(L("Download as Markdown…")) { exportMarkdown(doc) }
                 Divider()
+                Button(L("Regenerate transcript…")) { showRegenerate = true }
+                    .disabled(!hasAudio || regenerating || recording.status != .idle || !recording.modelsReady)
+                Divider()
                 if hasAudio {
                     Button(L("Open audio")) { NSWorkspace.shared.open(summary.folder.appendingPathComponent(SessionStore.audioFile)) }
                 }
@@ -277,6 +311,25 @@ struct SessionDetailView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
     }
+
+    private func regenerate() {
+        guard !regenerating else { return }
+        regenerating = true
+        let folder = summary.folder
+        let stamp = Self.backupStamp.string(from: Date())
+        Task {
+            let ok = await recording.retranscribe(folder: folder, backupTag: "backup-\(stamp)")
+            regenerating = false
+            if ok { load() } else { regenerateFailed = true }
+        }
+    }
+
+    private static let backupStamp: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyyMMdd-HHmmss"
+        return f
+    }()
 
     private func load() {
         if let doc = SessionStore.readDocument(at: summary.folder) {

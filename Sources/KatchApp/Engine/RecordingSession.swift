@@ -144,6 +144,7 @@ final class RecordingSession: ObservableObject {
 
     /// Recording can begin while models are still loading; transcription catches up afterwards.
     var modelsPending: Bool { isRecording && models == nil }
+    var modelsReady: Bool { models != nil }
 
     /// Looks for a meeting app with audio and tags the session with it (first hit wins).
     private func detectPlatform() {

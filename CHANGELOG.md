@@ -2,6 +2,11 @@
 
 One entry per version. Minor (0.x.0) for new features, patch (0.x.y) for fixes.
 
+## 0.20.0 — 2026-12-08
+
+- Meeting actions menu (the ⋯ next to Copy transcript): new "Regenerate transcript…". It transcribes the meeting audio again with the model and language currently chosen in Settings and replaces the transcript, with a progress overlay. The previous transcript is kept in the meeting folder as `transcript.backup-<date>.json/.md`; if it fails, the current one is not touched. Disabled without audio, while recording or while models load.
+- Same engine as `--retranscribe` (0.19.0). Parakeet cannot be forced to a language, so to fix Spanish written as English choose Nemotron and Spanish first.
+
 ## 0.19.0 — 2026-12-08
 
 - `KatchApp --retranscribe <session folder> [backup tag]`: transcribes the audio of an existing session again with the current speech model and replaces its transcript in place. The previous `transcript.json` / `transcript.md` are kept as `transcript.<tag>.json/.md`; `audio.wav`, title, project, platform and questions are untouched, and speaker names/contacts are kept unless the speaker count changed. The model and language come from the usual `KATCHAPP_ASR` and `KATCHAPP_NEMOTRON_PROMPT` variables (for a Spanish meeting: `KATCHAPP_ASR=nemotronStreaming KATCHAPP_NEMOTRON_PROMPT=es-ES`).

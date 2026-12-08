@@ -91,6 +91,15 @@ enum L10n {
             "Everything runs on your Mac: transcription (Parakeet TDT v3, English and Spanish) and speaker separation (Nemotron 3, up to 8 voices). Text shows up a few seconds after each pause, and the speaker is assigned about a second later.":
                 "Todo corre en tu Mac: transcripción (Parakeet TDT v3, español e inglés) y separación de hablantes (Nemotron 3, hasta 8 voces). El texto aparece unos segundos después de cada pausa, y el hablante se asigna ~1 s más tarde.",
             "Copy transcript": "Copiar transcripción",
+            "Regenerate transcript…": "Regenerar transcripción…",
+            "Regenerate transcript?": "¿Regenerar la transcripción?",
+            "Regenerate": "Regenerar",
+            "detected automatically": "detectado automáticamente",
+            "The audio is transcribed again with %@ (language: %@). It can take several minutes. The current transcript is kept as a backup in the meeting folder (transcript.backup-…).":
+                "El audio se transcribe de nuevo con %@ (idioma: %@). Puede tardar varios minutos. La transcripción actual queda como respaldo en la carpeta de la reunión (transcript.backup-…).",
+            "Could not regenerate the transcript. The current one was not changed.": "No se pudo regenerar la transcripción. La actual no se modificó.",
+            "Regenerating transcript… %d%%": "Regenerando transcripción… %d%%",
+            "Regenerating transcript…": "Regenerando transcripción…",
             "Open sessions folder": "Abrir carpeta de sesiones",
             "Record meeting": "Grabar reunión",
             "Stop": "Detener",
