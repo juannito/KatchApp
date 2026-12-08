@@ -93,7 +93,6 @@ enum L10n {
             "Copy transcript": "Copiar transcripción",
             "Regenerate transcript…": "Regenerar transcripción…",
             "Regenerate transcript?": "¿Regenerar la transcripción?",
-            "Regenerate": "Regenerar",
             "detected automatically": "detectado automáticamente",
             "The audio is transcribed again with %@ (language: %@). It can take several minutes. The current transcript is kept as a backup in the meeting folder (transcript.backup-…).":
                 "El audio se transcribe de nuevo con %@ (idioma: %@). Puede tardar varios minutos. La transcripción actual queda como respaldo en la carpeta de la reunión (transcript.backup-…).",

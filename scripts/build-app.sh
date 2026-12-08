@@ -4,6 +4,15 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 CONFIG="${1:-release}"
+
+# A duplicate key in the L10n dictionary literal crashes the app at launch, so fail the build instead.
+python3 - <<'PY'
+import collections, re, sys
+keys = re.findall(r'^\s*"((?:[^"\\]|\\.)*)"\s*:', open("Sources/KatchApp/UI/L10n.swift").read(), re.M)
+dups = [k for k, c in collections.Counter(keys).items() if c > 1]
+if dups:
+    sys.exit("duplicate L10n keys: " + ", ".join(dups))
+PY
 swift build -c "$CONFIG" --product KatchApp
 
 BIN=".build/$CONFIG/KatchApp"
