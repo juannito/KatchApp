@@ -28,6 +28,23 @@ if arguments.count >= 3, arguments[1] == "--selftest" {
         exit(0)
     }
     dispatchMain()
+} else if arguments.count >= 3, arguments[1] == "--retranscribe" {
+    // KatchApp --retranscribe <session folder> [backup tag]: transcribes the session audio again with the
+    // current speech model (KATCHAPP_ASR, KATCHAPP_NEMOTRON_PROMPT) and replaces the transcript.
+    // The old one is kept as transcript.<tag>.json/.md (tag defaults to the previous model name).
+    let folder = URL(fileURLWithPath: arguments[2], isDirectory: true)
+    let tag = arguments.count >= 4 ? arguments[3] : "previous"
+    Task { @MainActor in
+        let models = try await ModelLoader.load { step, _ in print("[retranscribe] \(step)") }
+        let store = SessionStore()
+        let contacts = ContactStore(rootURL: store.rootURL)
+        let session = RecordingSession()
+        session.attach(models: models, store: store, contacts: contacts, meetingApps: MeetingAppRegistry())
+        let ok = await session.retranscribe(folder: folder, backupTag: tag)
+        print("[retranscribe] \(ok ? "done" : "failed"): \(folder.path)")
+        exit(ok ? 0 : 1)
+    }
+    dispatchMain()
 } else if arguments.count >= 2, arguments[1] == "--audio-processes" {
     for p in AudioProcesses.list() {
         print("\(p.pid)\t\(p.isRunningInput ? "MIC" : "   ")\t\(p.isRunningOutput ? "OUT" : "   ")\t\(p.bundleID)\t\(p.name)")

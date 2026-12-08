@@ -452,6 +452,15 @@ final class RecordingSession: ObservableObject {
             }
         }
 
+        await feed(samples, to: engine)
+        await engine.finish()
+        await eventTask?.value
+        await finishSession(engine: engine, log: "import finished (\(fileName)):")
+    }
+
+    /// Pushes decoded 16 kHz samples through the engine one mix frame at a time, writing the audio
+    /// to `wav` (when set) and updating the progress. Shared by import and re-transcription.
+    private func feed(_ samples: [Float], to engine: TranscriptionEngine) async {
         let total = samples.count
         let frame = MixBus.frame
         let sampleRate = 16000
@@ -476,9 +485,99 @@ final class RecordingSession: ObservableObject {
         }
         elapsed = Double(total) / Double(sampleRate)
         status = .importing(progress: 1)
+    }
+
+    /// Transcribes the audio of an existing session again with the current speech model and
+    /// replaces its transcript. The previous transcript.json / transcript.md are kept as
+    /// `transcript.<backupTag>.json/.md`. Runs in a scratch folder so nothing in the session is
+    /// touched until the new transcript is complete. Title, project, platform, questions and the
+    /// speaker names/contacts are kept when the speaker count did not change.
+    func retranscribe(folder: URL, backupTag: String) async -> Bool {
+        guard status == .idle, let models, let store else { return false }
+        guard let original = SessionStore.readDocument(at: folder) else {
+            AppLog.write("retranscribe: no transcript in \(folder.path)")
+            return false
+        }
+        let audioURL = folder.appendingPathComponent(SessionStore.audioFile)
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("katchapp-retranscribe-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        do {
+            try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+            try FileManager.default.createSymbolicLink(at: scratch.appendingPathComponent(SessionStore.audioFile), withDestinationURL: audioURL)
+        } catch {
+            AppLog.write("retranscribe: scratch folder failed: \(error)")
+            return false
+        }
+        let samples: [Float]
+        do {
+            samples = try await Task.detached(priority: .userInitiated) { try AudioConverter().resampleAudioFile(audioURL) }.value
+        } catch {
+            AppLog.write("retranscribe: cannot read audio: \(error)")
+            return false
+        }
+
+        message = nil
+        pendingSave = nil
+        speakerSuggestions = [:]
+        liveLinks = [:]
+        liveEmbeddings = [:]
+        segments = []
+        speakerNames = [:]
+        speakerMicFraction = [:]
+        sessionHasQuestions = false
+        elapsed = 0
+        startedAt = original.startedAt
+        status = .importing(progress: 0)
+        sessionFolder = scratch
+        wav = nil
+        document = SessionDocument(
+            id: original.id, startedAt: original.startedAt, endedAt: nil, micEnabled: original.micEnabled,
+            systemAudioEnabled: original.systemAudioEnabled, speakerNames: [:], speakerMicFraction: [:], segments: [])
+        AppLog.write("retranscribe started: \(folder.lastPathComponent)")
+
+        let engine = TranscriptionEngine(models: models)
+        self.engine = engine
+        eventTask = Task { [weak self] in
+            for await event in engine.events { self?.handle(event) }
+        }
+        await feed(samples, to: engine)
         await engine.finish()
         await eventTask?.value
-        await finishSession(engine: engine, log: "import finished (\(fileName)):")
+        await finishSession(engine: engine, log: "retranscribe finished (\(folder.lastPathComponent)):")
+        guard let fresh = pendingSave else { clearLiveState(); return false }
+
+        let oldSlots = Set(original.segments.compactMap { $0.speaker })
+        let newSlots = Set(fresh.segments.compactMap { $0.speaker })
+        var result = original
+        result.segments = fresh.segments
+        result.speakerEmbeddings = fresh.speakerEmbeddings
+        result.speakerMicFraction = fresh.speakerMicFraction
+        result.endedAt = original.endedAt
+        if oldSlots != newSlots {
+            AppLog.write("retranscribe: speakers changed \(oldSlots.sorted()) -> \(newSlots.sorted()), names and contacts dropped")
+            result.speakerNames = [:]
+            result.speakerContacts = [:]
+        }
+        do {
+            for ext in ["json", "md"] {
+                let src = folder.appendingPathComponent("transcript.\(ext)")
+                let dst = folder.appendingPathComponent("transcript.\(backupTag).\(ext)")
+                if FileManager.default.fileExists(atPath: src.path), !FileManager.default.fileExists(atPath: dst.path) {
+                    try FileManager.default.copyItem(at: src, to: dst)
+                }
+            }
+            try SessionStore.write(result, to: folder)
+        } catch {
+            AppLog.write("retranscribe: could not write result: \(error)")
+            pendingSave = nil
+            clearLiveState()
+            return false
+        }
+        pendingSave = nil
+        clearLiveState()
+        store.reload()
+        AppLog.write("retranscribe saved: \(folder.lastPathComponent) \(result.segments.count) segments")
+        return true
     }
 
     /// Shared tail of `stop()` and `importAudio(url:)`: the engine has been finished and its

@@ -2,6 +2,12 @@
 
 One entry per version. Minor (0.x.0) for new features, patch (0.x.y) for fixes.
 
+## 0.19.0 — 2026-12-08
+
+- `KatchApp --retranscribe <session folder> [backup tag]`: transcribes the audio of an existing session again with the current speech model and replaces its transcript in place. The previous `transcript.json` / `transcript.md` are kept as `transcript.<tag>.json/.md`; `audio.wav`, title, project, platform and questions are untouched, and speaker names/contacts are kept unless the speaker count changed. The model and language come from the usual `KATCHAPP_ASR` and `KATCHAPP_NEMOTRON_PROMPT` variables (for a Spanish meeting: `KATCHAPP_ASR=nemotronStreaming KATCHAPP_NEMOTRON_PROMPT=es-ES`).
+- Motivation: a 29-minute Spanish call recorded with Parakeet v3 had 26 of 89 segments written as English. Re-running it with Nemotron forced to Spanish gave 0 English segments and ~15 % more words. Names of products come out spelled the Spanish way ("curso" for Cursor).
+- Import and re-transcription share the same feed loop.
+
 ## 0.18.0 — 2026-11-25
 
 - Settings > Speech recognition: new "Transcription language" (Auto-detect, Spanish, English, Portuguese, French, German, Italian). It tells Nemotron which language to expect, applied from the next recording, no model reload. On a 29-minute Spanish meeting it removed all 10 segments that Parakeet v3 had written as English (0 vs 10), with almost the same amount of text. The cost: words from another language are spelled the Spanish way ("CAF Investors" came out "Caffein Bestos").
