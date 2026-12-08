@@ -345,17 +345,12 @@ enum L10n {
             "All system audio (music, notifications, everything)": "Todo el audio del sistema (música, notificaciones, todo)",
             "With “only the meeting app”, KatchApp records just the audio of the meeting app it finds when you press Record (Zoom, Teams, your browser…). If none is running it records everything.":
                 "Con “solo la app de la reunión”, KatchApp graba únicamente el audio de la app de reunión que encuentra al apretar Grabar (Zoom, Teams, tu navegador…). Si no hay ninguna abierta, graba todo.",
-            "Meeting detection": "Detección de reuniones",
-            "Ask to record when a meeting app starts using the microphone": "Preguntar si grabar cuando una app de reunión empieza a usar el micrófono",
+            "Startup": "Inicio",
             "Open KatchApp at login": "Abrir KatchApp al iniciar sesión",
-            "Detection only works while KatchApp is open. Opening it at login keeps it ready for every meeting.":
-                "La detección solo funciona con KatchApp abierta. Abrirla al iniciar sesión la deja lista para cada reunión.",
             "Meeting apps": "Apps de reunión",
-            "Apps in this list are tagged as the meeting platform, captured on their own and watched for calls. Rename any app, or mark an app you use for meetings.":
-                "Las apps de esta lista se usan como plataforma de la reunión, se capturan solas y se vigilan para detectar llamadas. Renombrá cualquiera, o marcá una app que uses para reuniones.",
+            "Apps in this list are tagged as the meeting platform and captured on their own when you press Record. Rename any app, or mark an app you use for meetings.":
+                "Las apps de esta lista se usan como plataforma de la reunión, se capturan solas al apretar Grabar. Renombrá cualquiera, o marcá una app que uses para reuniones.",
             "running": "activa",
-            "Meeting detected": "Reunión detectada",
-            "%@ is using the microphone. Record this meeting?": "%@ está usando el micrófono. ¿Grabar esta reunión?",
             "Record": "Grabar",
             "Ignore": "Ignorar",
             "Platform": "Plataforma",

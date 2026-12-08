@@ -58,7 +58,6 @@ final class MeetingAppRegistry: ObservableObject {
     @Published var extra: Set<String> { didSet { UserDefaults.standard.set(Array(extra), forKey: extraKey) } }
     @Published var disabled: Set<String> { didSet { UserDefaults.standard.set(Array(disabled), forKey: disabledKey) } }
     @Published var captureMode: CaptureMode { didSet { UserDefaults.standard.set(captureMode.rawValue, forKey: "captureMode") } }
-    @Published var autoDetect: Bool { didSet { UserDefaults.standard.set(autoDetect, forKey: "meetings.autoDetect") } }
     /// Processes seen with audio in this launch, so unknown apps can be marked in Settings.
     @Published private(set) var seen: [String: String] = [:]
 
@@ -68,7 +67,6 @@ final class MeetingAppRegistry: ObservableObject {
         extra = Set(d.stringArray(forKey: extraKey) ?? [])
         disabled = Set(d.stringArray(forKey: disabledKey) ?? [])
         captureMode = CaptureMode(rawValue: d.string(forKey: "captureMode") ?? "") ?? .meetingApp
-        autoDetect = d.object(forKey: "meetings.autoDetect") as? Bool ?? false
     }
 
     func isMeetingApp(_ bundleID: String) -> Bool {
@@ -111,11 +109,13 @@ final class MeetingAppRegistry: ObservableObject {
 
     /// Rows for Settings: every known app plus anything seen, with current state.
     func allApps() -> [MeetingApp] {
-        let running = Set(AudioProcesses.list().map(\.bundleID))
-        var ids = Set(Self.known.keys).union(extra).union(seen.keys).union(customNames.keys)
+        let processes = AudioProcesses.list()
+        let running = Set(processes.map(\.bundleID))
+        let liveNames = Dictionary(processes.map { ($0.bundleID, $0.name) }, uniquingKeysWith: { first, _ in first })
+        var ids = Set(Self.known.keys).union(extra).union(seen.keys).union(customNames.keys).union(running)
         ids.remove(Bundle.main.bundleIdentifier ?? "")
         return ids.map { id in
-            MeetingApp(bundleID: id, name: name(for: id), isMeetingApp: isMeetingApp(id), isKnown: Self.known[id] != nil, isRunning: running.contains(id))
+            MeetingApp(bundleID: id, name: name(for: id, fallback: liveNames[id]), isMeetingApp: isMeetingApp(id), isKnown: Self.known[id] != nil, isRunning: running.contains(id))
         }
         .sorted { a, b in
             if a.isRunning != b.isRunning { return a.isRunning }
@@ -135,57 +135,6 @@ final class MeetingAppRegistry: ObservableObject {
                 AppLog.write("launch at login failed: \(error)")
             }
             objectWillChange.send()
-        }
-    }
-}
-
-/// Polls Core Audio while idle: a meeting app using the microphone means a call is on.
-@MainActor
-final class MeetingDetector: ObservableObject {
-    struct Detection: Identifiable, Equatable {
-        let bundleID: String
-        let name: String
-        var id: String { bundleID }
-    }
-
-    @Published var detection: Detection?
-    private var timer: Timer?
-    private var ignored: Set<String> = []
-    private let registry: MeetingAppRegistry
-    private var isRecording: () -> Bool = { false }
-
-    init(registry: MeetingAppRegistry) {
-        self.registry = registry
-    }
-
-    func start(isRecording: @escaping () -> Bool) {
-        self.isRecording = isRecording
-        timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.tick() }
-        }
-    }
-
-    func ignoreCurrent() {
-        if let d = detection { ignored.insert(d.bundleID) }
-        detection = nil
-    }
-
-    private func tick() {
-        let processes = AudioProcesses.list()
-        registry.noteSeen(processes)
-        let live = registry.meetingProcesses(in: processes).filter(\.isRunningInput)
-        let liveIDs = Set(live.map(\.bundleID))
-        // An ignored call is forgotten once that app releases the microphone.
-        ignored = ignored.intersection(liveIDs)
-        guard registry.autoDetect, !isRecording(), detection == nil else {
-            if live.isEmpty { detection = nil }
-            return
-        }
-        if let first = live.first(where: { !ignored.contains($0.bundleID) }) {
-            detection = Detection(bundleID: first.bundleID, name: registry.name(for: first.bundleID, fallback: first.name))
-            AppLog.write("meeting detected: \(first.bundleID)")
-            NSApplication.shared.activate(ignoringOtherApps: true)
         }
     }
 }

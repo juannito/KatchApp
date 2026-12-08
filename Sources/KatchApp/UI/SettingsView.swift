@@ -269,11 +269,8 @@ struct MeetingsSettingsView: View {
                 Text(L("Runs a second, more accurate diarization pass over the whole recording and re-assigns each word. Takes a few seconds after you press Stop; the first time it downloads an extra model (~200 MB)."))
                     .font(.caption).foregroundStyle(.secondary)
             }
-            Section(L("Meeting detection")) {
-                Toggle(L("Ask to record when a meeting app starts using the microphone"), isOn: $registry.autoDetect)
+            Section(L("Startup")) {
                 Toggle(L("Open KatchApp at login"), isOn: Binding(get: { launchAtLogin }, set: { registry.launchAtLogin = $0; launchAtLogin = registry.launchAtLogin }))
-                Text(L("Detection only works while KatchApp is open. Opening it at login keeps it ready for every meeting."))
-                    .font(.caption).foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

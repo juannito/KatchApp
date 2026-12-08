@@ -18,7 +18,6 @@ struct ContentView: View {
     @EnvironmentObject var store: SessionStore
     @EnvironmentObject var contacts: ContactStore
     @EnvironmentObject var summaryService: SummaryService
-    @EnvironmentObject var detector: MeetingDetector
     @State private var selection: SidebarSelection? = .live
     @State private var searchText = ""
     @State private var columns: NavigationSplitViewVisibility = .all
@@ -38,17 +37,6 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .showAbout)) { _ in selection = .about }
         .onChange(of: session.status) { _, status in
             if status == .recording { selection = .live }
-        }
-        .alert(L("Meeting detected"), isPresented: Binding(get: { detector.detection != nil }, set: { if !$0 { detector.detection = nil } }), presenting: detector.detection) { d in
-            Button(L("Record")) {
-                detector.detection = nil
-                selection = .live
-                Task { await session.start() }
-            }
-            .keyboardShortcut(.defaultAction)
-            Button(L("Ignore"), role: .cancel) { detector.ignoreCurrent() }
-        } message: { d in
-            Text(L("%@ is using the microphone. Record this meeting?", d.name))
         }
         .sheet(item: $session.pendingSave) { doc in
             SaveSheet(document: doc) { title, project, links in

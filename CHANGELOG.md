@@ -2,6 +2,11 @@
 
 One entry per version. Minor (0.x.0) for new features, patch (0.x.y) for fixes.
 
+## 0.21.0 — 2026-12-08
+
+- Removed the "Meeting detected… Record this meeting?" alert and the Settings option behind it. Recording is only started by pressing Record; KatchApp no longer watches the microphone or brings itself to the front when a call starts. The meeting app is still detected when you press Record (platform tag, "only the meeting app" capture).
+- Settings: "Open KatchApp at login" moves to a "Startup" section. The meeting-apps list still shows every app currently playing audio so you can mark one as a meeting app.
+
 ## 0.20.1 — 2026-12-08
 
 - Fix: 0.20.0 crashed at launch (a duplicated Spanish translation key aborts the L10n table). `scripts/build-app.sh` now fails the build when the table has duplicate keys.
